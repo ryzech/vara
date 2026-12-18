@@ -40,5 +40,5 @@ b8 swapchain_vulkan_create(Swapchain* swapchain, const SwapchainConfig* config);
 void swapchain_vulkan_destroy(Swapchain* swapchain);
 
 void swapchain_vulkan_present(Swapchain* swapchain);
-void swapchain_vulkan_begin_frame(Swapchain* swapchain);
+b8 swapchain_vulkan_begin_frame(Swapchain* swapchain);
 RenderTarget* swapchain_vulkan_get_current_target(Swapchain* swapchain);

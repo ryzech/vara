@@ -12,6 +12,7 @@
 #include <vara/renderer/shader.h>
 #include <vara/shaders/basic_shader.glsl.gen.h>
 
+#include "vara/core/math/vec3.h"
 #include "vara/renderer/swapchain.h"
 
 static Buffer* index_buffer;
@@ -23,6 +24,7 @@ static Buffer* ubo;
 
 static Camera* camera;
 static f32 timer;
+static u32 scene_index_count;
 
 typedef struct CameraUBO {
     Matrix4 view;
@@ -41,13 +43,60 @@ static b8 on_window_resize(i16 event_code, void* sender, const EventData* event)
 void sandbox_init(void) {
     event_register(EVENT_WINDOW_RESIZE, on_window_resize);
 
-    Renderer* renderer = application_get_renderer();
-    Vector3 vertices[] = {
-        vec3(0.0f, 0.5f, 0.5f),
+    const Vector3 corners[8] = {
+        vec3(-0.5f, -0.5f, -0.5f),
+        vec3(0.5f, -0.5f, -0.5f),
+        vec3(0.5f, 0.5f, -0.5f),
+        vec3(-0.5f, 0.5f, -0.5f),
         vec3(-0.5f, -0.5f, 0.5f),
         vec3(0.5f, -0.5f, 0.5f),
+        vec3(0.5f, 0.5f, 0.5f),
+        vec3(-0.5f, 0.5f, 0.5f),
     };
-    u32 indices[] = {0, 1, 2};
+
+    const u32 cube_indices[36] = {
+        4, 5, 6, 4, 6, 7, 1, 0, 3, 1, 3, 2, 5, 1, 2, 5, 2, 6,
+        0, 4, 7, 0, 7, 3, 7, 6, 2, 7, 2, 3, 0, 1, 5, 0, 5, 4,
+    };
+
+    const f32 cubes[4][4] = {
+        {1.5f, 0.75f, -3.5f, 1.5f},
+        {-2.6f, 0.5f, -1.0f, 1.0f},
+        {-2.0f, 0.8f, -0.6f, 1.0f},
+        {3.0f, 0.2f, 0.0f, 1.0f},
+    };
+
+    Renderer* renderer = application_get_renderer();
+    Vector3 vertices[4 + 8 * 4];
+    u32 indices[6 + 36 * 4];
+    u32 v = 0;
+    u32 i = 0;
+
+    vertices[v++] = vec3(-10.0f, 0.0f, -10.0f);
+    vertices[v++] = vec3(10.0f, 0.0f, -10.0f);
+    vertices[v++] = vec3(10.0f, 0.0f, 10.0f);
+    vertices[v++] = vec3(-10.0f, 0.0f, 10.0f);
+    indices[i++] = 3;
+    indices[i++] = 2;
+    indices[i++] = 1;
+    indices[i++] = 3;
+    indices[i++] = 1;
+    indices[i++] = 0;
+
+    for (u32 c = 0; c < 4; c++) {
+        const u32 base = v;
+        for (u32 k = 0; k < 8; k++) {
+            vertices[v++] = vec3(
+                cubes[c][0] + corners[k].x * cubes[c][3],
+                cubes[c][1] + corners[k].y * cubes[c][3],
+                cubes[c][2] + corners[k].z * cubes[c][3]
+            );
+        }
+        for (u32 k = 0; k < 36; k++) {
+            indices[i++] = base + cube_indices[k];
+        }
+    }
+    scene_index_count = i;
 
     const BufferConfig vertex_buffer_config = {
         .type = BUFFER_TYPE_VERTEX,
@@ -79,7 +128,7 @@ void sandbox_init(void) {
     RenderPassAttachment color = {
         .load = ATTACHMENT_LOAD_OP_CLEAR,
         .store = ATTACHMENT_STORE_OP_STORE,
-        .clear = vec4(0.1f, 0.1f, 0.1f, 1.0f),
+        .clear = vec4(0.2f, 0.1f, 0.1f, 1.0f),
     };
     const RenderPassConfig pass_config = {
         .name = "main_pass",
@@ -96,6 +145,7 @@ void sandbox_init(void) {
     base_pipeline = render_pipeline_create(renderer, &base_pipeline_config);
 
     camera = camera_create();
+    camera_set_position(camera, vec3(0.0f, 2.5f, 8.0f));
     camera_update(
         camera,
         (Vector2i){
@@ -174,7 +224,7 @@ void sandbox_update(f32 delta_time) {
             .pipeline = base_pipeline,
             .vertex_buffer = vertex_buffer,
             .index_buffer = index_buffer,
-            .index_count = 3,
+            .index_count = scene_index_count,
         };
         render_pass_submit(render_pass, &packet);
     }

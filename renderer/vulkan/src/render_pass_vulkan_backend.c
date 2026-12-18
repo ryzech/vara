@@ -8,6 +8,7 @@
 #include "vara/renderer/swapchain_vulkan_backend.h"
 #include "vara/renderer/texture_vulkan_backend.h"
 #include "vara/renderer/vulkan_utils.h"
+#include "vulkan/vulkan_core.h"
 
 static VkAttachmentLoadOp get_vulkan_load_op(AttachmentLoadOp load_op) {
     switch (load_op) {
@@ -76,17 +77,29 @@ b8 render_pass_vulkan_create(RenderPass* pass, const RenderPassConfig* config) {
         .pColorAttachments = color_refs,
     };
 
+    VkSubpassDependency subpass_dependency = {
+        .srcSubpass = VK_SUBPASS_EXTERNAL,
+        .dstSubpass = 0,
+        .srcStageMask = VK_PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT_BIT,
+        .srcAccessMask = 0,
+        .dstStageMask = VK_PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT_BIT,
+        .dstAccessMask = VK_ACCESS_COLOR_ATTACHMENT_WRITE_BIT,
+    };
+
     VkRenderPassCreateInfo info = {
         .sType = VK_STRUCTURE_TYPE_RENDER_PASS_CREATE_INFO,
         .attachmentCount = attachment_index,
         .pAttachments = attachments,
         .subpassCount = 1,
         .pSubpasses = &subpass,
+        .dependencyCount = 1,
+        .pDependencies = &subpass_dependency,
     };
 
     VK_CHECK(vkCreateRenderPass(
         renderer->device.logical_device, &info, renderer->allocator, &state->render_pass
     ));
+    vulkan_set_name(renderer, VK_OBJECT_TYPE_RENDER_PASS, (u64)state->render_pass, pass->name);
 
     state->active = false;
     return true;
@@ -161,6 +174,9 @@ void render_pass_vulkan_begin(RenderPass* pass, RenderTarget* target) {
             renderer->allocator,
             &target_state->framebuffer
         ));
+        vulkan_set_name(
+            renderer, VK_OBJECT_TYPE_FRAMEBUFFER, (u64)target_state->framebuffer, target->name
+        );
 
         target_state->compatible_pass = state->render_pass;
     }

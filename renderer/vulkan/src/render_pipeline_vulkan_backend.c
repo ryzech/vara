@@ -211,6 +211,7 @@ b8 render_pipeline_vulkan_create(RenderPipeline* pipeline, const RenderPipelineC
         ERROR("Failed to create RenderPipeline named('%s')", pipeline->name);
         return false;
     }
+    vulkan_set_name(renderer, VK_OBJECT_TYPE_PIPELINE, (u64)state->pipeline, pipeline->name);
 
     return true;
 }

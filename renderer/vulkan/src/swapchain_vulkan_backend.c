@@ -34,12 +34,14 @@ static VkPresentModeKHR choose_present_mode(VkPresentModeKHR* modes, b8 vsync) {
 }
 
 static b8 swapchain_vulkan_recreate(Swapchain* swapchain) {
-    VulkanRendererState* renderer = swapchain->backend->backend_data;
-
     const SwapchainConfig config = {
         .window = swapchain->window,
         .vsync = swapchain->vsync,
     };
+
+    if (swapchain->window->framebuffer_width == 0 || swapchain->window->framebuffer_height == 0) {
+        return true;
+    }
 
     swapchain_vulkan_destroy(swapchain);
     return swapchain_vulkan_create(swapchain, &config);
@@ -61,20 +63,49 @@ b8 swapchain_vulkan_create(Swapchain* swapchain, const SwapchainConfig* config) 
     swapchain->backend_data = state;
     renderer->swapchain = swapchain;
 
-    VkExtent2D extent = {
-        config->window->framebuffer_width,
-        config->window->framebuffer_height,
-    };
+    VkSurfaceCapabilitiesKHR caps;
+    VK_CHECK(vkGetPhysicalDeviceSurfaceCapabilitiesKHR(
+        renderer->device.physical_device, renderer->surface, &caps
+    ));
+
+    VkExtent2D extent;
+    if (caps.currentExtent.width != U32_MAX) {
+        extent = caps.currentExtent;
+    } else {
+        extent = (VkExtent2D){
+            .width = config->window->framebuffer_width,
+            .height = config->window->framebuffer_height,
+        };
+
+        if (extent.width < caps.minImageExtent.width) {
+            extent.width = caps.minImageExtent.width;
+        }
+
+        if (extent.width > caps.maxImageExtent.width) {
+            extent.width = caps.maxImageExtent.width;
+        }
+
+        if (extent.height < caps.minImageExtent.height) {
+            extent.height = caps.minImageExtent.height;
+        }
+
+        if (extent.height > caps.maxImageExtent.height) {
+            extent.height = caps.maxImageExtent.height;
+        }
+    }
+
+    if (extent.width == 0 || extent.height == 0) {
+        return false;
+    }
 
     state->image_format = choose_surface_format(renderer->device.surface_info.formats);
     state->present_mode =
         choose_present_mode(renderer->device.surface_info.present_modes, config->vsync);
     state->extent = extent;
 
-    u32 image_count = renderer->device.surface_info.capabilities.minImageCount + 1;
-    if (renderer->device.surface_info.capabilities.maxImageCount > 0
-        && image_count > renderer->device.surface_info.capabilities.maxImageCount) {
-        image_count = renderer->device.surface_info.capabilities.maxImageCount;
+    u32 image_count = caps.minImageCount + 1;
+    if (caps.maxImageCount > 0 && image_count > caps.maxImageCount) {
+        image_count = caps.maxImageCount;
     }
     state->image_count = image_count;
 
@@ -87,7 +118,7 @@ b8 swapchain_vulkan_create(Swapchain* swapchain, const SwapchainConfig* config) 
         .imageExtent = extent,
         .imageArrayLayers = 1,
         .imageUsage = VK_IMAGE_USAGE_COLOR_ATTACHMENT_BIT | VK_IMAGE_USAGE_TRANSFER_DST_BIT,
-        .preTransform = renderer->device.surface_info.capabilities.currentTransform,
+        .preTransform = caps.currentTransform,
         .compositeAlpha = VK_COMPOSITE_ALPHA_OPAQUE_BIT_KHR,
         .presentMode = state->present_mode,
         .clipped = VK_TRUE,
@@ -113,6 +144,7 @@ b8 swapchain_vulkan_create(Swapchain* swapchain, const SwapchainConfig* config) 
         FATAL("Failed to create VkSwapchain! Code: %u", result);
         return false;
     }
+    vulkan_set_name(renderer, VK_OBJECT_TYPE_SWAPCHAIN_KHR, (u64)state->swapchain, "swapchain");
 
     result = vkGetSwapchainImagesKHR(
         renderer->device.logical_device, state->swapchain, &state->image_count, NULL
@@ -139,14 +171,13 @@ b8 swapchain_vulkan_create(Swapchain* swapchain, const SwapchainConfig* config) 
             .image = state->images[i],
             .viewType = VK_IMAGE_VIEW_TYPE_2D,
             .format = state->image_format.format,
-            .subresourceRange =
-                {
-                    .aspectMask = VK_IMAGE_ASPECT_COLOR_BIT,
-                    .baseMipLevel = 0,
-                    .levelCount = 1,
-                    .baseArrayLayer = 0,
-                    .layerCount = 1,
-                },
+            .subresourceRange = {
+                .aspectMask = VK_IMAGE_ASPECT_COLOR_BIT,
+                .baseMipLevel = 0,
+                .levelCount = 1,
+                .baseArrayLayer = 0,
+                .layerCount = 1,
+            },
         };
 
         VK_CHECK(vkCreateImageView(
@@ -251,8 +282,11 @@ b8 swapchain_vulkan_create(Swapchain* swapchain, const SwapchainConfig* config) 
 
 void swapchain_vulkan_destroy(Swapchain* swapchain) {
     VulkanSwapchainState* state = swapchain->backend_data;
-    VulkanRendererState* renderer = swapchain->backend->backend_data;
+    if (!state) {
+        return;
+    }
 
+    VulkanRendererState* renderer = swapchain->backend->backend_data;
     vkDeviceWaitIdle(renderer->device.logical_device);
 
     TRACE("Destroying Swapchain for VaraWindow named('%s')", swapchain->window->name);
@@ -297,6 +331,7 @@ void swapchain_vulkan_destroy(Swapchain* swapchain) {
     array_destroy(state->views);
     array_destroy(state->images);
     vara_free(state, sizeof(VulkanSwapchainState));
+    swapchain->backend_data = NULL;
 }
 
 void swapchain_vulkan_present(Swapchain* swapchain) {
@@ -317,17 +352,26 @@ void swapchain_vulkan_present(Swapchain* swapchain) {
     };
 
     VkResult result = vkQueuePresentKHR(renderer->device.present_queue, &present_info);
+    state->current_frame = (state->current_frame + 1) % MAX_FRAMES_IN_FLIGHT;
     if (result == VK_ERROR_OUT_OF_DATE_KHR || result == VK_SUBOPTIMAL_KHR) {
         if (!swapchain_vulkan_recreate(swapchain)) {
             FATAL("Failed to recreate Swapchain!");
         }
     }
-    state->current_frame = (state->current_frame + 1) % MAX_FRAMES_IN_FLIGHT;
 }
 
-void swapchain_vulkan_begin_frame(Swapchain* swapchain) {
-    if (!swapchain || !swapchain->backend_data) {
-        return;
+b8 swapchain_vulkan_begin_frame(Swapchain* swapchain) {
+    if (!swapchain) {
+        return false;
+    }
+
+    if (!swapchain->backend_data) {
+        swapchain_vulkan_recreate(swapchain);
+        return false;
+    }
+
+    if (swapchain->window->framebuffer_width == 0 || swapchain->window->framebuffer_height == 0) {
+        return false;
     }
 
     VulkanSwapchainState* state = swapchain->backend_data;
@@ -338,7 +382,7 @@ void swapchain_vulkan_begin_frame(Swapchain* swapchain) {
         vkWaitForFences(renderer->device.logical_device, 1, &frame->in_flight, VK_TRUE, U64_MAX);
     if (result != VK_SUCCESS) {
         FATAL("Fence wait failure! Code: %d", result);
-        return;
+        return false;
     }
 
     result = vkAcquireNextImageKHR(
@@ -350,21 +394,33 @@ void swapchain_vulkan_begin_frame(Swapchain* swapchain) {
         &state->image_index
     );
     if (result == VK_ERROR_OUT_OF_DATE_KHR) {
-        return;
+        if (!swapchain_vulkan_recreate(swapchain)) {
+            FATAL("Failed to recreate Swapchain!");
+        }
+        return false;
+    }
+
+    if (result != VK_SUCCESS && result != VK_SUBOPTIMAL_KHR) {
+        FATAL("Failed to acquire swapchain image! Code: %d", result);
+        return false;
     }
 
     if (state->images_in_flight[state->image_index] != VK_NULL_HANDLE) {
-        vkWaitForFences(
+        result = vkWaitForFences(
             renderer->device.logical_device,
             1,
             &state->images_in_flight[state->image_index],
             VK_TRUE,
             U64_MAX
         );
+        if (result != VK_SUCCESS) {
+            return false;
+        }
     }
 
     state->images_in_flight[state->image_index] = frame->in_flight;
     VK_CHECK(vkResetFences(renderer->device.logical_device, 1, &frame->in_flight));
+    return true;
 }
 
 RenderTarget* swapchain_vulkan_get_current_target(Swapchain* swapchain) {

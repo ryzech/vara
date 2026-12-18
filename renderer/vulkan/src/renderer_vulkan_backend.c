@@ -22,6 +22,30 @@
 #include <GLFW/glfw3.h>
 /* clang-format on */
 
+VKAPI_ATTR VkBool32 VKAPI_CALL vk_debug_callback(
+    VkDebugUtilsMessageSeverityFlagBitsEXT severity,
+    VkDebugUtilsMessageTypeFlagsEXT types,
+    const VkDebugUtilsMessengerCallbackDataEXT* data,
+    void* user
+) {
+    switch (severity) {
+        default:
+        case VK_DEBUG_UTILS_MESSAGE_SEVERITY_ERROR_BIT_EXT:
+            ERROR("%s", data->pMessage);
+            break;
+        case VK_DEBUG_UTILS_MESSAGE_SEVERITY_WARNING_BIT_EXT:
+            WARN("%s", data->pMessage);
+            break;
+        case VK_DEBUG_UTILS_MESSAGE_SEVERITY_INFO_BIT_EXT:
+            INFO("%s", data->pMessage);
+            break;
+        case VK_DEBUG_UTILS_MESSAGE_SEVERITY_VERBOSE_BIT_EXT:
+            TRACE("%s", data->pMessage);
+            break;
+    }
+    return VK_FALSE;
+}
+
 static b8 has_extension(VkExtensionProperties* available, const char* name) {
     for (u32 i = 0; i < array_length(available); i++) {
         if (strings_equal(name, available[i].extensionName)) {
@@ -83,7 +107,7 @@ static b8 renderer_vulkan_create(RendererBackend* backend) {
     for (u32 i = 0; i < array_length(optional_extensions); i++) {
         if (!has_extension(available_extensions, optional_extensions[i])) {
             WARN("Missing optional Vulkan extension: %s", optional_extensions[i]);
-            break;
+            continue;
         }
         array_append(enabled_extensions, optional_extensions[i]);
     }
@@ -119,6 +143,22 @@ static b8 renderer_vulkan_create(RendererBackend* backend) {
     }
     array_destroy(enabled_extensions);
     volkLoadInstance(state->instance);
+
+#if defined(VARA_DEBUG)
+    const VkDebugUtilsMessengerCreateInfoEXT debug_info = {
+        .sType = VK_STRUCTURE_TYPE_DEBUG_UTILS_MESSENGER_CREATE_INFO_EXT,
+        .messageSeverity = VK_DEBUG_UTILS_MESSAGE_SEVERITY_WARNING_BIT_EXT
+                           | VK_DEBUG_UTILS_MESSAGE_SEVERITY_ERROR_BIT_EXT,
+        .messageType = VK_DEBUG_UTILS_MESSAGE_TYPE_GENERAL_BIT_EXT
+                       | VK_DEBUG_UTILS_MESSAGE_TYPE_VALIDATION_BIT_EXT
+                       | VK_DEBUG_UTILS_MESSAGE_TYPE_PERFORMANCE_BIT_EXT,
+        .pfnUserCallback = vk_debug_callback,
+    };
+
+    VK_CHECK(vkCreateDebugUtilsMessengerEXT(
+        state->instance, &debug_info, state->allocator, &state->debug_messenger
+    ));
+#endif
 
     const VkResult surface = glfwCreateWindowSurface(
         state->instance,
@@ -187,7 +227,9 @@ static void renderer_vulkan_destroy(RendererBackend* backend) {
     }
 
     if (state->descriptor_pool != VK_NULL_HANDLE) {
-        vkDestroyDescriptorPool(state->device.logical_device, state->descriptor_pool, state->allocator);
+        vkDestroyDescriptorPool(
+            state->device.logical_device, state->descriptor_pool, state->allocator
+        );
         state->descriptor_pool = VK_NULL_HANDLE;
     }
 
@@ -201,6 +243,10 @@ static void renderer_vulkan_destroy(RendererBackend* backend) {
     if (state->surface != VK_NULL_HANDLE) {
         vkDestroySurfaceKHR(state->instance, state->surface, state->allocator);
         state->surface = VK_NULL_HANDLE;
+    }
+
+    if (state->debug_messenger != VK_NULL_HANDLE) {
+        vkDestroyDebugUtilsMessengerEXT(state->instance, state->debug_messenger, state->allocator);
     }
 
     if (state->instance != VK_NULL_HANDLE) {
@@ -324,10 +370,16 @@ static void renderer_vulkan_submit(RendererBackend* backend, const RenderCommand
 
 static void renderer_vulkan_begin_frame(RendererBackend* backend) {
     VulkanRendererState* state = backend->backend_data;
+    if (!state || !state->swapchain) {
+        return;
+    }
+
+    if (!swapchain_vulkan_begin_frame(state->swapchain)) {
+        return;
+    }
+
     VulkanSwapchainState* swapchain = state->swapchain->backend_data;
     VulkanFrame* frame = &swapchain->frames[swapchain->current_frame];
-
-    swapchain_vulkan_begin_frame(state->swapchain);
 
     VK_CHECK(vkResetCommandPool(state->device.logical_device, frame->command_pool, 0));
 

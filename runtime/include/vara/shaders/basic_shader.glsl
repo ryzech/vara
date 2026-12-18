@@ -27,5 +27,6 @@ layout (location = 1) in vec3 vWorldPos;
 layout (location = 0) out vec4 oColor;
 
 void main() {
-    oColor = vColor;
+    vec3 normal = normalize(cross(dFdx(vWorldPos), dFdy(vWorldPos)));
+    oColor = vec4(abs(normal) * 0.8 + 0.2, 1.0);
 }
