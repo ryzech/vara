@@ -34,6 +34,11 @@ b8 texture_vulkan_create(Texture* texture, const TextureConfig* config) {
     state->usage = VK_IMAGE_USAGE_COLOR_ATTACHMENT_BIT | VK_IMAGE_USAGE_SAMPLED_BIT;
     state->owned = true;
 
+    if (config->format == TEXTURE_FORMAT_D32) {
+        state->aspect = VK_IMAGE_ASPECT_DEPTH_BIT;
+        state->usage = VK_IMAGE_USAGE_DEPTH_STENCIL_ATTACHMENT_BIT;
+    }
+
     VulkanRendererState* renderer = texture->backend->backend_data;
 
     VkImageCreateInfo image_info = {

@@ -185,7 +185,7 @@ b8 swapchain_vulkan_create(Swapchain* swapchain, const SwapchainConfig* config) 
         ));
     }
 
-    state->attachment_textures = array_sized(state->image_count, Texture*, NULL);
+    state->color_textures = array_sized(state->image_count, Texture*, NULL);
     for (u32 i = 0; i < state->image_count; i++) {
         TextureConfig texture_config = {
             .width = state->extent.width,
@@ -201,14 +201,32 @@ b8 swapchain_vulkan_create(Swapchain* swapchain, const SwapchainConfig* config) 
         texture_state->image = state->images[i];
         texture_state->view = state->views[i];
 
-        state->attachment_textures[i] = texture;
+        state->color_textures[i] = texture;
     }
+
+    state->depth_textures = array_sized(state->image_count, Texture*, NULL);
+    for (u32 i = 0; i < state->image_count; i++) {
+        const TextureConfig depth_config = {
+            .width = state->extent.width,
+            .height = state->extent.height,
+            .format = TEXTURE_FORMAT_D32,
+            .samples = 1,
+        };
+        state->depth_textures[i] = _texture_create(swapchain->backend, &depth_config);
+    }
+    state->depth_format = VK_FORMAT_D32_SFLOAT;
 
     state->targets = array_sized(state->image_count, RenderTarget*, NULL);
     for (u32 i = 0; i < state->image_count; i++) {
-        RenderTargetAttachmentConfig color_attachment = {
-            .type = RENDER_TARGET_ATTACHMENT_COLOR,
-            .texture = state->attachment_textures[i],
+        RenderTargetAttachmentConfig attachments[2] = {
+            {
+                .type = RENDER_TARGET_ATTACHMENT_COLOR,
+                .texture = state->color_textures[i],
+            },
+            {
+                .type = RENDER_TARGET_ATTACHMENT_DEPTH,
+                .texture = state->depth_textures[i],
+            },
         };
 
         RenderTargetConfig target_config = {
@@ -216,8 +234,8 @@ b8 swapchain_vulkan_create(Swapchain* swapchain, const SwapchainConfig* config) 
             .width = state->extent.width,
             .height = state->extent.height,
             .samples = 1,
-            .attachment_count = 1,
-            .attachments = &color_attachment,
+            .attachment_count = 2,
+            .attachments = attachments,
         };
 
         state->targets[i] = _render_target_create(swapchain->backend, &target_config);
@@ -299,13 +317,22 @@ void swapchain_vulkan_destroy(Swapchain* swapchain) {
         array_destroy(state->targets);
     }
 
-    if (state->attachment_textures) {
+    if (state->color_textures) {
         for (u32 i = 0; i < state->image_count; i++) {
-            if (state->attachment_textures[i]) {
-                texture_destroy(state->attachment_textures[i]);
+            if (state->color_textures[i]) {
+                texture_destroy(state->color_textures[i]);
             }
         }
-        array_destroy(state->attachment_textures);
+        array_destroy(state->color_textures);
+    }
+
+    if (state->depth_textures) {
+        for (u32 i = 0; i < state->image_count; i++) {
+            if (state->depth_textures[i]) {
+                texture_destroy(state->depth_textures[i]);
+            }
+        }
+        array_destroy(state->depth_textures);
     }
 
     for (u32 i = 0; i < MAX_FRAMES_IN_FLIGHT; i++) {

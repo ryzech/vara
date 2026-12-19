@@ -18,6 +18,7 @@ struct VulkanFrame {
 struct VulkanSwapchainState {
     VkSwapchainKHR swapchain;
     VkSurfaceFormatKHR image_format;
+    VkFormat depth_format;
     VkPresentModeKHR present_mode;
     VkExtent2D extent;
 
@@ -25,7 +26,8 @@ struct VulkanSwapchainState {
     VkImage* images;
     VkImageView* views;
 
-    Texture** attachment_textures;
+    Texture** color_textures;
+    Texture** depth_textures;
     RenderTarget** targets;
 
     VulkanFrame frames[MAX_FRAMES_IN_FLIGHT];

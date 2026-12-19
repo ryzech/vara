@@ -130,10 +130,16 @@ void sandbox_init(void) {
         .store = ATTACHMENT_STORE_OP_STORE,
         .clear = vec4(0.2f, 0.1f, 0.1f, 1.0f),
     };
+    RenderPassAttachment depth = {
+        .load = ATTACHMENT_LOAD_OP_CLEAR,
+        .store = ATTACHMENT_STORE_OP_DONT_CARE,
+        .clear = vec4(1.0f, 0.0f, 0.0f, 0.0f),
+    };
     const RenderPassConfig pass_config = {
         .name = "main_pass",
         .color_attachments = &color,
         .color_attachment_count = 1,
+        .depth_stencil_attachment = &depth,
     };
     render_pass = render_pass_create(renderer, &pass_config);
 
@@ -141,6 +147,11 @@ void sandbox_init(void) {
         .name = "base_pipeline",
         .shader = shader,
         .pass = render_pass,
+        .depth = {
+            .test = true,
+            .write = true,
+            .compare = COMPARE_LESS,
+        },
     };
     base_pipeline = render_pipeline_create(renderer, &base_pipeline_config);
 

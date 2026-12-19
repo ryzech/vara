@@ -71,11 +71,35 @@ b8 render_pass_vulkan_create(RenderPass* pass, const RenderPassConfig* config) {
         attachment_index++;
     }
 
+    VkAttachmentReference depth_ref;
+    if (pass->depth_stencil_attachment) {
+        attachments[attachment_index] = (VkAttachmentDescription){
+            .format = swapchain->depth_format,
+            .samples = VK_SAMPLE_COUNT_1_BIT,
+            .loadOp = get_vulkan_load_op(pass->depth_stencil_attachment->load),
+            .storeOp = get_vulkan_store_op(pass->depth_stencil_attachment->store),
+            .stencilLoadOp = VK_ATTACHMENT_LOAD_OP_DONT_CARE,
+            .stencilStoreOp = VK_ATTACHMENT_STORE_OP_DONT_CARE,
+            .initialLayout = VK_IMAGE_LAYOUT_UNDEFINED,
+            .finalLayout = VK_IMAGE_LAYOUT_DEPTH_STENCIL_ATTACHMENT_OPTIMAL,
+        };
+        depth_ref = (VkAttachmentReference){
+            .attachment = attachment_index,
+            .layout = VK_IMAGE_LAYOUT_DEPTH_STENCIL_ATTACHMENT_OPTIMAL,
+        };
+        attachment_index++;
+        state->has_depth = true;
+    }
+
     VkSubpassDescription subpass = {
         .pipelineBindPoint = VK_PIPELINE_BIND_POINT_GRAPHICS,
         .colorAttachmentCount = pass->color_attachment_count,
         .pColorAttachments = color_refs,
     };
+
+    if (state->has_depth) {
+        subpass.pDepthStencilAttachment = &depth_ref;
+    }
 
     VkSubpassDependency subpass_dependency = {
         .srcSubpass = VK_SUBPASS_EXTERNAL,
@@ -85,6 +109,14 @@ b8 render_pass_vulkan_create(RenderPass* pass, const RenderPassConfig* config) {
         .dstStageMask = VK_PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT_BIT,
         .dstAccessMask = VK_ACCESS_COLOR_ATTACHMENT_WRITE_BIT,
     };
+
+    if (state->has_depth) {
+        subpass_dependency.srcStageMask |=
+            VK_PIPELINE_STAGE_EARLY_FRAGMENT_TESTS_BIT | VK_PIPELINE_STAGE_LATE_FRAGMENT_TESTS_BIT;
+        subpass_dependency.dstStageMask |=
+            VK_PIPELINE_STAGE_EARLY_FRAGMENT_TESTS_BIT | VK_PIPELINE_STAGE_LATE_FRAGMENT_TESTS_BIT;
+        subpass_dependency.dstAccessMask |= VK_ACCESS_DEPTH_STENCIL_ATTACHMENT_WRITE_BIT;
+    }
 
     VkRenderPassCreateInfo info = {
         .sType = VK_STRUCTURE_TYPE_RENDER_PASS_CREATE_INFO,
@@ -148,7 +180,8 @@ void render_pass_vulkan_begin(RenderPass* pass, RenderTarget* target) {
         VkImageView attachments[8];
         u32 attachment_count = 0;
 
-        for (u32 i = 0; i < target->attachment_count; i++) {
+        const u32 requested = pass->color_attachment_count + (state->has_depth ? 1 : 0);
+        for (u32 i = 0; i < requested; i++) {
             Texture* texture = target->attachments[i].texture;
             if (!texture || !texture->backend_data) {
                 ERROR("RenderTarget attachment %u has invalid texture!", i);

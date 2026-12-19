@@ -151,9 +151,10 @@ b8 render_pipeline_vulkan_create(RenderPipeline* pipeline, const RenderPipelineC
 
     VkPipelineDepthStencilStateCreateInfo depth_stencil_info = {
         .sType = VK_STRUCTURE_TYPE_PIPELINE_DEPTH_STENCIL_STATE_CREATE_INFO,
-        .depthTestEnable = VK_FALSE,
-        .depthWriteEnable = VK_FALSE,
-        .depthCompareOp = VK_COMPARE_OP_ALWAYS,
+        .depthTestEnable = config->depth.test ? VK_TRUE : VK_FALSE,
+        .depthWriteEnable = config->depth.write ? VK_TRUE : VK_FALSE,
+        // Probably should have a function to convert? Same order currently, but could change.
+        .depthCompareOp = (VkCompareOp)config->depth.compare,
     };
 
     VkDynamicState dynamic_states[] = {
