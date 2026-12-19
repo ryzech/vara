@@ -28,4 +28,4 @@ add_library(vara-core STATIC ${CORE_SOURCES})
 
 target_include_directories(vara-core PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/include)
 
-target_link_libraries(vara-core PUBLIC glfw ${EXTRA_LIBS})
+target_link_libraries(vara-core PUBLIC glfw ${EXTRA_LIBS} vara-warnings)

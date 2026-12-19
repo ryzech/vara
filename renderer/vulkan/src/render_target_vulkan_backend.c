@@ -1,13 +1,9 @@
-#include <vara/core/logger.h>
 #include <vara/core/memory/memory.h>
-#include <vara/core/platform/platform_window.h>
-#include <vara/core/util/array.h>
 #include <vara/renderer/internal/renderer_internal.h>
 
 #include "vara/renderer/render_target_vulkan_backend.h"
 #include "vara/renderer/renderer_vulkan_backend.h"
 #include "vara/renderer/texture_vulkan_backend.h"
-#include "vara/renderer/vulkan_utils.h"
 
 b8 render_target_vulkan_create(RenderTarget* target, const RenderTargetConfig* config) {
     if (!target || !config) {

@@ -1,6 +1,7 @@
 #pragma once
 
 #include <vara/core/defines.h>
+#include <vara/renderer/shader.h>
 
 #include "vara/renderer/render_types.h"
 

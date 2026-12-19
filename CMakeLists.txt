@@ -1,5 +1,4 @@
-cmake_minimum_required(VERSION 3.20)
-
+cmake_minimum_required(VERSION 3.29)
 project(vara-engine LANGUAGES C CXX VERSION 0.1.0)
 if (APPLE)
     enable_language(OBJC)

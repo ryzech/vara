@@ -1,8 +1,13 @@
 #pragma once
 
+#include <vara/core/defines.h>
 #include <vara/core/logger.h>
+#include <vara/renderer/render_types.h>
+#include <vara/renderer/texture.h>
 
-static VkFormat vertex_attribute_type_to_vk(VertexAttributeType type) {
+#include "vara/renderer/vulkan_common.h"
+
+static inline VkFormat vertex_attribute_type_to_vk(VertexAttributeType type) {
     switch (type) {
         case VERTEX_ATTRIBUTE_FLOAT:
             return VK_FORMAT_R32_SFLOAT;
@@ -25,7 +30,7 @@ static VkFormat vertex_attribute_type_to_vk(VertexAttributeType type) {
     }
 }
 
-static u32 vertex_attribute_type_size(VertexAttributeType type) {
+static inline u32 vertex_attribute_type_size(VertexAttributeType type) {
     switch (type) {
         case VERTEX_ATTRIBUTE_FLOAT:
             return 4;
@@ -48,7 +53,7 @@ static u32 vertex_attribute_type_size(VertexAttributeType type) {
     }
 }
 
-static VkFormat format_to_vk(TextureFormat format) {
+static inline VkFormat format_to_vk(TextureFormat format) {
     switch (format) {
         case TEXTURE_FORMAT_R8:
             return VK_FORMAT_R8_UNORM;

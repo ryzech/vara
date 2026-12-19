@@ -1,7 +1,5 @@
 #include <vara/core/logger.h>
 #include <vara/core/memory/memory.h>
-#include <vara/core/platform/platform_window.h>
-#include <vara/core/util/array.h>
 #include <vara/renderer/internal/renderer_internal.h>
 
 #include "vara/renderer/buffer_vulkan_backend.h"

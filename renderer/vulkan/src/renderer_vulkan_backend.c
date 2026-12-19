@@ -1,6 +1,5 @@
 #include <vara/core/defines.h>
 #include <vara/core/logger.h>
-#include <vara/core/math/types.h>
 #include <vara/core/memory/memory.h>
 #include <vara/core/platform/platform_window.h>
 #include <vara/core/util/array.h>
@@ -245,9 +244,11 @@ static void renderer_vulkan_destroy(RendererBackend* backend) {
         state->surface = VK_NULL_HANDLE;
     }
 
+#if defined(VARA_DEBUG)
     if (state->debug_messenger != VK_NULL_HANDLE) {
         vkDestroyDebugUtilsMessengerEXT(state->instance, state->debug_messenger, state->allocator);
     }
+#endif
 
     if (state->instance != VK_NULL_HANDLE) {
         vkDestroyInstance(state->instance, state->allocator);

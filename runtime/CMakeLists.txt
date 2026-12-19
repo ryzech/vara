@@ -9,9 +9,6 @@ set(RUNTIME_SOURCES src/application/application.c src/renderer/renderer_frontend
         src/renderer/internal/renderer_internal.c
         src/vendor/stb_truetype.c
         src/renderer/font.c
-        src/scene/node.c
-        src/scene/scene.c
-        src/scene/system/transform_system.c
         src/renderer/render_context_frontend.c
         src/renderer/render_pipeline_frontend.c
         src/renderer/swapchain_frontend.c
@@ -26,4 +23,4 @@ generate_shader_headers(vara-runtime ${CMAKE_CURRENT_SOURCE_DIR}/include/vara/sh
 
 target_include_directories(vara-runtime PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/include)
 target_link_libraries(vara-runtime PRIVATE Freetype::Freetype glslang::glslang glslang-default-resource-limits spirv-cross-c)
-target_link_libraries(vara-runtime PUBLIC vara-core flecs::flecs_static)
+target_link_libraries(vara-runtime PUBLIC vara-core)

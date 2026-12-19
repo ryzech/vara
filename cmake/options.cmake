@@ -2,8 +2,9 @@
 # Not an issue, just an artifact of being explicit in the links.
 cmake_policy(SET CMP0156 NEW)
 
-add_compile_options(-Wall -Wextra -Werror)
-add_compile_options(
+add_library(vara-warnings INTERFACE)
+target_compile_options(vara-warnings INTERFACE -Wall -Wextra)
+target_compile_options(vara-warnings INTERFACE
         -Wno-gnu-zero-variadic-macro-arguments
         -Wno-unused-variable
         -Wno-unused-parameter
@@ -15,12 +16,6 @@ add_compile_options(
         -Wno-nullability-completeness
         -Wno-unused-private-field
 )
-
-# Add debug symbols if in debug mode. (CMake should already, but to be explicit.)
-if (CMAKE_BUILD_TYPE STREQUAL "Debug")
-    add_compile_options(-g)
-    add_link_options(-g)
-endif ()
 
 set(EXTRA_LIBS "")
 

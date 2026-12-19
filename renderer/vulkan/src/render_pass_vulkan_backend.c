@@ -8,7 +8,6 @@
 #include "vara/renderer/swapchain_vulkan_backend.h"
 #include "vara/renderer/texture_vulkan_backend.h"
 #include "vara/renderer/vulkan_utils.h"
-#include "vulkan/vulkan_core.h"
 
 static VkAttachmentLoadOp get_vulkan_load_op(AttachmentLoadOp load_op) {
     switch (load_op) {

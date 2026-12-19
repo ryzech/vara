@@ -1,7 +1,9 @@
 #pragma once
 
 #include <vara/core/defines.h>
+#include <vara/renderer/render_target.h>
 #include <vara/renderer/swapchain.h>
+#include <vara/renderer/texture.h>
 
 #include "vara/renderer/vulkan_common.h"
 

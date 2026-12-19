@@ -1,11 +1,12 @@
 #pragma once
 
+#include <vara/core/defines.h>
 #include <vara/core/platform/platform_window.h>
+#include <vara/renderer/swapchain.h>
 
-#include "swapchain_vulkan_backend.h"
+#include "vara/renderer/swapchain_vulkan_backend.h"
+#include "vara/renderer/vulkan_common.h"
 #include "vara/renderer/vulkan_device.h"
-#include "vma/vk_mem_alloc.h"
-#include "volk/volk.h"
 
 typedef struct VulkanRendererState VulkanRendererState;
 

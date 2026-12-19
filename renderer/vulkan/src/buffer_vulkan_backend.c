@@ -1,10 +1,8 @@
-#include <vara/core/logger.h>
 #include <vara/core/memory/memory.h>
 #include <vara/renderer/internal/renderer_internal.h>
 
 #include "vara/renderer/buffer_vulkan_backend.h"
 #include "vara/renderer/renderer_vulkan_backend.h"
-#include "vara/renderer/vulkan_utils.h"
 
 static VkBufferUsageFlags type_to_vk_usage(BufferType type) {
     switch (type) {
