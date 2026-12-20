@@ -1,24 +1,18 @@
 name: macOS build
-
 on:
-  push:
-  pull_request:
+  workflow_call:
   workflow_dispatch:
 
-concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: true
-
-permissions:
-  contents: read
-
 jobs:
-  build:
-    runs-on: macos-15
+  build-macos:
+    runs-on: macos-26
+    
     steps:
-      - uses: actions/checkout@v4
+      - name: Checkout
+        uses: actions/checkout@v7
 
       - name: Install Vulkan SDK
+	id: vulkan-sdk
         run: |
           bash build/macos/install-vulkan-sdk.sh
           sdk="$(ls -d "$HOME"/VulkanSDK/*/macOS | sort -V | tail -1)"
