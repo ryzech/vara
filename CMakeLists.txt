@@ -1,11 +1,13 @@
 cmake_minimum_required(VERSION 3.29)
+
+if(POLICY CMP0156)
+  cmake_policy(SET CMP0156 NEW)
+endif()
+
 project(vara-engine LANGUAGES C CXX VERSION 0.1.0)
 if (APPLE)
-    enable_language(OBJC)
+  enable_language(OBJC)
 endif ()
-
-# Dependency include before compiler options are set.
-include(cmake/deps.cmake)
 
 set(CMAKE_C_STANDARD 11)
 set(CMAKE_C_STANDARD_REQUIRED ON)
@@ -15,16 +17,14 @@ set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS ON)
 
-# Compiler options
-# Includes platform specific libraries (ie. Foundation on macOS)
-# And policies.
+if(PROJECT_IS_TOP_LEVEL)
+  set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
+endif()
+
+include(cmake/deps.cmake)
 include(cmake/options.cmake)
-
-# Compiler definitions
-# Includes VARA_VERSION, VARA_RELEASE etc.
 include(cmake/definitions.cmake)
-
-set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
+include(cmake/generate_shader.cmake)
 
 add_subdirectory(core)
 add_subdirectory(runtime)

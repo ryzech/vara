@@ -1,9 +1,11 @@
 .idea/
 .xcode/
 bin/
-build/**/release/
-build/**/debug/
-build-test/
+
+!build/macos/
+!build/linux/
+!build/windows/
+build/
 
 # Generated GLSL headers for embedding.
 *.gen.h

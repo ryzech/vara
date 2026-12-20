@@ -17,21 +17,18 @@ target_compile_options(vara-warnings INTERFACE
         -Wno-unused-private-field
 )
 
-set(EXTRA_LIBS "")
-
+add_library(vara-platform INTERFACE)
 if (APPLE)
-    find_library(FOUNDATION_FRAMEWORK Foundation REQUIRED)
-    find_library(APPKIT_FRAMEWORK AppKit REQUIRED)
-    find_library(IOKIT_FRAMEWORK IOKit REQUIRED)
-    find_library(SECURITY_FRAMEWORK Security REQUIRED)
-    list(APPEND EXTRA_LIBS
-            ${FOUNDATION_FRAMEWORK}
-            ${APPKIT_FRAMEWORK}
-            ${IOKIT_FRAMEWORK}
-            ${SECURITY_FRAMEWORK}
+  find_library(FOUNDATION_FRAMEWORK Foundation REQUIRED)
+  find_library(APPKIT_FRAMEWORK AppKit REQUIRED)
+  find_library(IOKIT_FRAMEWORK IOKit REQUIRED)
+  find_library(SECURITY_FRAMEWORK Security REQUIRED)
+  target_link_libraries(vara-platform INTERFACE
+        ${FOUNDATION_FRAMEWORK}
+        ${APPKIT_FRAMEWORK}
+        ${IOKIT_FRAMEWORK}
+        ${SECURITY_FRAMEWORK}
     )
 elseif (UNIX AND NOT APPLE)
-    list(APPEND EXTRA_LIBS m rt)
-elseif (WIN32)
-
+  target_link_libraries(vara-platform INTERFACE m rt)
 endif ()
