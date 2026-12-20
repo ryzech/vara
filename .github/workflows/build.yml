@@ -20,7 +20,7 @@ jobs:
 
       - name: Install Vulkan SDK
         run: |
-          bash build/macos/install_vulkan_sdk.sh
+          bash build/macos/install-vulkan-sdk.sh
           sdk="$(ls -d "$HOME"/VulkanSDK/*/macOS | sort -V | tail -1)"
           echo "VULKAN_SDK=$sdk" >> "$GITHUB_ENV"
 
