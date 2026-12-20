@@ -1,0 +1,31 @@
+name: macOS build
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install Vulkan SDK
+        run: |
+          bash build/macos/install_vulkan_sdk.sh
+          sdk="$(ls -d "$HOME"/VulkanSDK/*/macOS | sort -V | tail -1)"
+          echo "VULKAN_SDK=$sdk" >> "$GITHUB_ENV"
+
+      - name: Configure
+        run: cmake -S . -B build/ci -G Ninja -DCMAKE_BUILD_TYPE=Debug
+
+      - name: Build
+        run: cmake --build build/ci --parallel
