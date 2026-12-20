@@ -12,7 +12,6 @@ jobs:
         uses: actions/checkout@v7
 
       - name: Install Vulkan SDK
-	id: vulkan-sdk
         run: |
           bash build/macos/install-vulkan-sdk.sh
           sdk="$(ls -d "$HOME"/VulkanSDK/*/macOS | sort -V | tail -1)"
