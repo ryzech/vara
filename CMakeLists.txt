@@ -5,9 +5,9 @@ if(POLICY CMP0156)
 endif()
 
 project(vara-engine LANGUAGES C CXX VERSION 0.1.0)
-if (APPLE)
+if(APPLE)
   enable_language(OBJC)
-endif ()
+endif()
 
 set(CMAKE_C_STANDARD 11)
 set(CMAKE_C_STANDARD_REQUIRED ON)
@@ -19,6 +19,16 @@ set(CMAKE_CXX_EXTENSIONS ON)
 
 if(PROJECT_IS_TOP_LEVEL)
   set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
+
+  add_custom_target(
+    update-compile-commands
+    ALL
+    COMMAND
+      ${CMAKE_COMMAND} -E create_symlink
+      "${CMAKE_BINARY_DIR}/compile_commands.json"
+      "${CMAKE_SOURCE_DIR}/compile_commands.json"
+    COMMENT "Pointing compile_commands.json at ${CMAKE_BINARY_DIR}"
+    VERBATIM)
 endif()
 
 include(cmake/deps.cmake)
