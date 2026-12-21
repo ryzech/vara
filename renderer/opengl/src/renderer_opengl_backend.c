@@ -1,5 +1,4 @@
-#define GLFW_INCLUDE_NONE
-#include <GLFW/glfw3.h>
+#include <SDL3/SDL.h>
 #include <glad/gl.h>
 #include <vara/core/defines.h>
 #include <vara/core/logger.h>
@@ -17,11 +16,13 @@
 
 typedef struct OpenGLRendererState {
     VaraWindow* window;
+    SDL_GLContext context;
 } OpenGLRendererState;
 
 static b8 renderer_opengl_create(RendererBackend* backend) {
     OpenGLRendererState* state = backend->backend_data;
-    glfwMakeContextCurrent(platform_window_get_native_handle(state->window));
+    state->context = SDL_GL_CreateContext(platform_window_get_native_handle(state->window));
+    SDL_GL_MakeCurrent(platform_window_get_native_handle(state->window), state->context);
     gladLoadGL((GLADloadfunc)platform_window_get_proc_address);
     DEBUG("Loaded OpenGL: %s | %s", glGetString(GL_VERSION), glGetString(GL_RENDERER));
     return true;

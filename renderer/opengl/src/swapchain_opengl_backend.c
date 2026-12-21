@@ -1,4 +1,5 @@
-#include <GLFW/glfw3.h>
+#include <SDL3/SDL.h>
+#include <glad/gl.h>
 #include <vara/core/logger.h>
 #include <vara/core/memory/memory.h>
 #include <vara/core/platform/platform_window.h>
@@ -21,6 +22,7 @@ b8 swapchain_opengl_create(Swapchain* swapchain, const SwapchainConfig* config) 
         return false;
     }
 
+    SDL_GL_SetSwapInterval(config->vsync);
     swapchain_state->fbo = 0;
     swapchain->backend_data = swapchain_state;
 
@@ -42,6 +44,5 @@ void swapchain_opengl_present(Swapchain* swapchain) {
         return;
     }
 
-    glfwSwapInterval(swapchain->vsync);
-    glfwSwapBuffers(platform_window_get_native_handle(swapchain->window));
+    SDL_GL_SwapWindow(platform_window_get_native_handle(swapchain->window));
 }

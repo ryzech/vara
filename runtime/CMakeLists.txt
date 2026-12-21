@@ -32,6 +32,6 @@ target_link_libraries(
   vara-runtime
   PRIVATE
     Freetype::Freetype glslang::glslang glslang-default-resource-limits
-    spirv-cross-c)
+    spirv-cross-c SDL3::SDL3)
 target_link_libraries(vara-runtime PUBLIC vara-core)
 vara_apply_definitions(vara-runtime)

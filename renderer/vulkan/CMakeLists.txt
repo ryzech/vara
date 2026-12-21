@@ -24,5 +24,3 @@ target_link_libraries(
   PUBLIC vara-core vara-runtime vara-vulkan-vendor)
 target_link_libraries(vara-vulkan-renderer PRIVATE vara-warnings)
 vara_apply_definitions(vara-vulkan-renderer)
-
-target_compile_definitions(vara-vulkan-renderer PRIVATE GLFW_INCLUDE_NONE)

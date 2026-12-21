@@ -8,7 +8,7 @@
 #import <Security/SecRandom.h>
 #import <mach/mach_time.h>
 
-#include <GLFW/glfw3.h>
+#include <SDL3/SDL.h>
 #include <memory.h>
 #include <stdio.h>
 
@@ -21,8 +21,7 @@
 b8 platform_create(void) {
     // TODO: should have a method on each platform to get the version, product name, and build rev (if possible.)
     @autoreleasepool {
-        NSOperatingSystemVersion version =
-            [[NSProcessInfo processInfo] operatingSystemVersion];
+        NSOperatingSystemVersion version = [[NSProcessInfo processInfo] operatingSystemVersion];
         DEBUG(
             "Initializing platform - macOS (%d.%d.%d)",
             version.majorVersion,
@@ -30,8 +29,10 @@ b8 platform_create(void) {
             version.patchVersion
         );
     }
-    DEBUG("Initializing glfw %s", glfwGetVersionString());
-    if (!glfwInit()) {
+
+    if (!SDL_Init(SDL_INIT_VIDEO)) {
+        ERROR("Failed to initialize SDL: %s", SDL_GetError());
+        platform_destroy();
         return false;
     }
 
@@ -39,12 +40,7 @@ b8 platform_create(void) {
 }
 
 void platform_destroy(void) {
-    glfwTerminate();
-}
-
-b8 platform_poll_events(void) {
-    glfwPollEvents();
-    return true;
+    SDL_Quit();
 }
 
 void* platform_allocate(u64 size) {
@@ -86,8 +82,8 @@ f64 platform_get_time(void) {
 
     u64 mach_absolute = mach_absolute_time();
 
-    f64 seconds = (f64)mach_absolute * (f64)clock_timebase.numer
-                  / ((f64)clock_timebase.denom * 1.0e9);
+    f64 seconds =
+        (f64)mach_absolute * (f64)clock_timebase.numer / ((f64)clock_timebase.denom * 1.0e9);
     return seconds;
 }
 

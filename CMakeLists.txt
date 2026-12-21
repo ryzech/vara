@@ -34,6 +34,7 @@ endif()
 include(cmake/deps.cmake)
 include(cmake/options.cmake)
 include(cmake/definitions.cmake)
+include(cmake/macos_bundle.cmake)
 include(cmake/generate_shader.cmake)
 
 add_subdirectory(core)

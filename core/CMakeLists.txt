@@ -10,7 +10,7 @@ add_library(
     src/memory/arena_allocator.c
     src/memory/memory.c
     src/util/array.c
-    src/platform/platform_window_glfw.c)
+    src/platform/platform_window_sdl.c)
 
 if(APPLE)
   target_sources(vara-core PRIVATE src/platform/platform_darwin.m)
@@ -21,7 +21,5 @@ elseif(WIN32)
 endif()
 
 target_include_directories(vara-core PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/include)
-target_link_libraries(
-  vara-core
-  PUBLIC glfw SDL3::SDL3 vara-platform vara-warnings)
+target_link_libraries(vara-core PUBLIC SDL3::SDL3 vara-platform vara-warnings)
 vara_apply_definitions(vara-core)

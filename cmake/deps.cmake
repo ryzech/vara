@@ -1,17 +1,11 @@
 include(FetchContent)
 
 find_package(Python3 COMPONENTS Interpreter REQUIRED)
-find_package(Vulkan REQUIRED COMPONENTS volk)
-
-set(GLFW_BUILD_DOCS OFF CACHE BOOL "" FORCE)
-set(GLFW_BUILD_TESTS OFF CACHE BOOL "" FORCE)
-set(GLFW_BUILD_EXAMPLES OFF CACHE BOOL "" FORCE)
-fetchcontent_declare(
-  glfw3
-  URL https://github.com/glfw/glfw/releases/download/3.4/glfw-3.4.zip
-  DOWNLOAD_EXTRACT_TIMESTAMP OFF
-  SYSTEM)
-fetchcontent_makeavailable(glfw3)
+if(APPLE)
+  find_package(Vulkan REQUIRED COMPONENTS MoltenVK volk)
+else()
+  find_package(Vulkan REQUIRED COMPONENTS volk)
+endif()
 
 set(SDL_STATIC ON CACHE BOOL "" FORCE)
 set(SDL_SHARED OFF CACHE BOOL "" FORCE)

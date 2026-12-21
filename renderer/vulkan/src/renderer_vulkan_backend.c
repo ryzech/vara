@@ -1,3 +1,5 @@
+#include <SDL3/SDL.h>
+#include <SDL3/SDL_vulkan.h>
 #include <vara/core/defines.h>
 #include <vara/core/logger.h>
 #include <vara/core/memory/memory.h>
@@ -16,10 +18,6 @@
 #include "vara/renderer/texture_vulkan_backend.h"
 #include "vara/renderer/vulkan_platform.h"
 #include "vara/renderer/vulkan_utils.h"
-
-/* clang-format off */
-#include <GLFW/glfw3.h>
-/* clang-format on */
 
 VKAPI_ATTR VkBool32 VKAPI_CALL vk_debug_callback(
     VkDebugUtilsMessageSeverityFlagBitsEXT severity,
@@ -59,7 +57,11 @@ static b8 renderer_vulkan_create(RendererBackend* backend) {
     // Add allocator callbacks later.
     state->allocator = NULL;
 
-    volkInitialize();
+    if (volkInitialize() != VK_SUCCESS) {
+        FATAL("Failed to initialize Vulkan loader");
+        return false;
+    }
+
     const u32 major = VK_VERSION_MAJOR(volkGetInstanceVersion());
     const u32 minor = VK_VERSION_MINOR(volkGetInstanceVersion());
     const u32 patch = VK_VERSION_PATCH(volkGetInstanceVersion());
@@ -137,7 +139,7 @@ static b8 renderer_vulkan_create(RendererBackend* backend) {
 
     const VkResult instance = vkCreateInstance(&instance_info, state->allocator, &state->instance);
     if (instance != VK_SUCCESS) {
-        FATAL("Failed to create VkInstance! Code: %u", instance);
+        FATAL("Failed to create VkInstance! Code: %d", instance);
         return false;
     }
     array_destroy(enabled_extensions);
@@ -159,14 +161,13 @@ static b8 renderer_vulkan_create(RendererBackend* backend) {
     ));
 #endif
 
-    const VkResult surface = glfwCreateWindowSurface(
-        state->instance,
-        platform_window_get_native_handle(state->window),
-        state->allocator,
-        &state->surface
-    );
-    if (surface != VK_SUCCESS) {
-        FATAL("Failed to create VkSurfaceKHR! Code: %u", surface);
+    if (!SDL_Vulkan_CreateSurface(
+            platform_window_get_native_handle(state->window),
+            state->instance,
+            state->allocator,
+            &state->surface
+        )) {
+        FATAL("Failed to create VkSurfaceKHR: %s", SDL_GetError());
         return false;
     }
 

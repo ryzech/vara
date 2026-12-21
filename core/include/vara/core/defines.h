@@ -1,5 +1,6 @@
 #pragma once
 
+#include <stdbool.h>
 #include <stddef.h>
 #include <stdint.h>
 
@@ -55,37 +56,31 @@ typedef struct range32 {
     i32 size;
 } range32;
 
-/** @brief True.*/
-#define true    1
+#define U64_MAX     UINT64_MAX
+#define U32_MAX     UINT32_MAX
+#define U16_MAX     UINT16_MAX
+#define U8_MAX      UINT8_MAX
+#define U64_MIN     UINT64_MIN
+#define U32_MIN     UINT32_MIN
+#define U16_MIN     UINT16_MIN
+#define U8_MIN      UINT8_MIN
 
-/** @brief False. */
-#define false   0
-
-#define U64_MAX UINT64_MAX
-#define U32_MAX UINT32_MAX
-#define U16_MAX UINT16_MAX
-#define U8_MAX  UINT8_MAX
-#define U64_MIN UINT64_MIN
-#define U32_MIN UINT32_MIN
-#define U16_MIN UINT16_MIN
-#define U8_MIN  UINT8_MIN
-
-#define I8_MAX  INT8_MAX
-#define I16_MAX INT16_MAX
-#define I32_MAX INT32_MAX
-#define I64_MAX INT64_MAX
-#define I8_MIN  INT8_MIN
-#define I16_MIN INT16_MIN
-#define I32_MIN INT32_MIN
-#define I64_MIN INT64_MIN
+#define I8_MAX      INT8_MAX
+#define I16_MAX     INT16_MAX
+#define I32_MAX     INT32_MAX
+#define I64_MAX     INT64_MAX
+#define I8_MIN      INT8_MIN
+#define I16_MIN     INT16_MIN
+#define I32_MIN     INT32_MIN
+#define I64_MIN     INT64_MIN
 
 #define GiB(amount) ((amount) * 1024ULL * 1024ULL * 1024ULL)
 #define MiB(amount) ((amount) * 1024ULL * 1024ULL)
 #define KiB(amount) ((amount) * 1024ULL)
 
-#define GB(amount) ((amount) * 1000ULL * 1000ULL * 1000ULL)
-#define MB(amount) ((amount) * 1000ULL * 1000ULL)
-#define KB(amount) ((amount) * 1000ULL)
+#define GB(amount)  ((amount) * 1000ULL * 1000ULL * 1000ULL)
+#define MB(amount)  ((amount) * 1000ULL * 1000ULL)
+#define KB(amount)  ((amount) * 1000ULL)
 
 // Platform detection
 #if defined(WIN32) || defined(_WIN32) || defined(__WIN32__)
