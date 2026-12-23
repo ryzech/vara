@@ -6,5 +6,5 @@ target_include_directories(
   PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/include)
 target_link_libraries(
   vara-editor
-  PRIVATE vara-core vara-runtime vara-opengl-renderer vara-vulkan-renderer)
+  PRIVATE vara-core vara-runtime vara::renderers)
 vara_apply_definitions(vara-editor)

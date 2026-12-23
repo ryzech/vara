@@ -1,7 +1,10 @@
 include(FetchContent)
 
 find_package(Python3 COMPONENTS Interpreter REQUIRED)
-find_package(Vulkan REQUIRED COMPONENTS volk)
+
+if(VARA_ENABLE_VULKAN)
+  find_package(Vulkan REQUIRED COMPONENTS volk)
+endif()
 
 set(SDL_STATIC ON CACHE BOOL "" FORCE)
 set(SDL_SHARED OFF CACHE BOOL "" FORCE)
@@ -17,6 +20,7 @@ set(SDL_SENSOR OFF CACHE BOOL "" FORCE)
 set(SDL_DIALOG OFF CACHE BOOL "" FORCE)
 set(SDL_TRAY OFF CACHE BOOL "" FORCE)
 set(SDL_POWER OFF CACHE BOOL "" FORCE)
+set(SDL_VULKAN ${VARA_ENABLE_VULKAN} CACHE BOOL "" FORCE)
 fetchcontent_declare(
   SDL3
   URL https://github.com/libsdl-org/SDL/archive/refs/tags/release-3.4.22.zip

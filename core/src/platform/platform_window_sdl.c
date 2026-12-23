@@ -412,23 +412,30 @@ VaraWindow* platform_window_create(const VaraWindowConfig* config) {
 
     SDL_WindowFlags flags = SDL_WINDOW_HIDDEN | SDL_WINDOW_RESIZABLE;
 
-    if (config->renderer_type == RENDERER_TYPE_OPENGL) {
-#ifdef VARA_PLATFORM_APPLE
-        SDL_GL_SetAttribute(SDL_GL_CONTEXT_MAJOR_VERSION, 4);
-        SDL_GL_SetAttribute(SDL_GL_CONTEXT_MINOR_VERSION, 1);
-        SDL_GL_SetAttribute(SDL_GL_CONTEXT_FLAGS, SDL_GL_CONTEXT_FORWARD_COMPATIBLE_FLAG);
-#else
-        SDL_GL_SetAttribute(SDL_GL_CONTEXT_MAJOR_VERSION, 3);
-        SDL_GL_SetAttribute(SDL_GL_CONTEXT_MINOR_VERSION, 3);
-#endif
-        SDL_GL_SetAttribute(SDL_GL_CONTEXT_PROFILE_MASK, SDL_GL_CONTEXT_PROFILE_CORE);
-    } else {
-        flags |= SDL_WINDOW_VULKAN;
-    }
-
+    switch (config->renderer_type) {
+        case RENDERER_TYPE_OPENGL:
+            flags |= SDL_WINDOW_OPENGL;
 #if defined(VARA_PLATFORM_APPLE)
-    SDL_SetHint(SDL_HINT_VULKAN_LIBRARY, "@executable_path/../Frameworks/libvulkan.1.dylib");
+            SDL_GL_SetAttribute(SDL_GL_CONTEXT_MAJOR_VERSION, 4);
+            SDL_GL_SetAttribute(SDL_GL_CONTEXT_MINOR_VERSION, 1);
+            SDL_GL_SetAttribute(SDL_GL_CONTEXT_FLAGS, SDL_GL_CONTEXT_FORWARD_COMPATIBLE_FLAG);
+#else
+            SDL_GL_SetAttribute(SDL_GL_CONTEXT_MAJOR_VERSION, 3);
+            SDL_GL_SetAttribute(SDL_GL_CONTEXT_MINOR_VERSION, 3);
 #endif
+            SDL_GL_SetAttribute(SDL_GL_CONTEXT_PROFILE_MASK, SDL_GL_CONTEXT_PROFILE_CORE);
+            break;
+        case RENDERER_TYPE_VULKAN:
+            flags |= SDL_WINDOW_VULKAN;
+#if defined(VARA_PLATFORM_APPLE)
+            SDL_SetHint(
+                SDL_HINT_VULKAN_LIBRARY, "@executable_path/../Frameworks/libvulkan.1.dylib"
+            );
+#endif
+            break;
+        default:
+            break;
+    }
 
     SDL_Window* sdl_window = SDL_CreateWindow(config->title, config->width, config->height, flags);
     if (!sdl_window) {

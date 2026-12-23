@@ -1,10 +1,8 @@
 function(vara_bundle_vulkan target)
-  get_filename_component(vulkan_lib_dir "${Vulkan_LIBRARY}" DIRECTORY)
-  get_filename_component(vulkan_sdk_dir "${vulkan_lib_dir}" DIRECTORY)
-
-  set(loader "${vulkan_lib_dir}/libvulkan.1.dylib")
-  set(moltenvk "${vulkan_lib_dir}/libMoltenVK.dylib")
-  set(manifest "${vulkan_sdk_dir}/share/vulkan/icd.d/MoltenVK_icd.json")
+  cmake_path(GET Vulkan_LIBRARY PARENT_PATH lib_dir)
+  set(loader "${lib_dir}/libvulkan.1.dylib")
+  set(moltenvk "${lib_dir}/libMoltenVK.dylib")
+  set(manifest "${lib_dir}/../share/vulkan/icd.d/MoltenVK_icd.json")
 
   foreach(path IN ITEMS "${loader}" "${moltenvk}" "${manifest}")
     if(NOT EXISTS "${path}")
@@ -24,10 +22,14 @@ function(vara_bundle_vulkan target)
   set_source_files_properties(
     "${loader}" "${moltenvk}"
     PROPERTIES MACOSX_PACKAGE_LOCATION Frameworks)
-
   set_source_files_properties(
     "${output}"
     PROPERTIES MACOSX_PACKAGE_LOCATION Resources/vulkan/icd.d)
-
   target_sources(${target} PRIVATE "${loader}" "${moltenvk}" "${output}")
+
+  set_property(
+    TARGET ${target}
+    APPEND
+    PROPERTY INSTALL_RPATH "@executable_path/../Frameworks")
+  set_property(TARGET ${target} PROPERTY BUILD_WITH_INSTALL_RPATH TRUE)
 endfunction()

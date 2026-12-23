@@ -2,6 +2,13 @@
 # Not an issue, just an artifact of being explicit in the links.
 cmake_policy(SET CMP0156 NEW)
 
+option(VARA_ENABLE_OPENGL "Build the OpenGL renderer" ON)
+option(VARA_ENABLE_VULKAN "Build the Vulkan renderer" ON)
+
+if(NOT VARA_ENABLE_OPENGL AND NOT VARA_ENABLE_VULKAN)
+  message(FATAL_ERROR "At least one rendering backend must be enabled.")
+endif()
+
 add_library(vara-warnings INTERFACE)
 target_compile_options(vara-warnings INTERFACE -Wall -Wextra)
 target_compile_options(

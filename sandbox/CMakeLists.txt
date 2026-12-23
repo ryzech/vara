@@ -1,4 +1,9 @@
 add_executable(vara-sandbox MACOSX_BUNDLE src/main.c)
+target_link_libraries(
+  vara-sandbox
+  PRIVATE vara-core vara-runtime vara::renderers)
+vara_apply_definitions(vara-sandbox)
+
 if(APPLE)
   set_target_properties(
     vara-sandbox
@@ -15,10 +20,8 @@ if(APPLE)
       "@executable_path/../Frameworks"
       INSTALL_RPATH
       "@executable_path/../Frameworks")
-  vara_bundle_vulkan(vara-sandbox)
-endif()
 
-target_link_libraries(
-  vara-sandbox
-  PRIVATE vara-core vara-runtime vara-opengl-renderer vara-vulkan-renderer)
-vara_apply_definitions(vara-sandbox)
+  if(VARA_ENABLE_VULKAN)
+    vara_bundle_vulkan(vara-sandbox)
+  endif()
+endif()
