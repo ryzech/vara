@@ -8,7 +8,6 @@ add_library(
     src/render_pass_vulkan_backend.c
     src/shader_vulkan_backend.c
     src/render_pipeline_vulkan_backend.c
-    src/vma/vk_mem_alloc.cpp
     src/buffer_vulkan_backend.c
     src/texture_vulkan_backend.c
     src/render_target_vulkan_backend.c)

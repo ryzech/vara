@@ -5,7 +5,6 @@
 #include <vara/core/platform/platform.h>
 
 #include "vara/application/application.h"
-#include "vara/renderer/internal/renderer_internal.h"
 #include "vara/renderer/render_context.h"
 
 typedef struct ApplicationState ApplicationState;
@@ -119,17 +118,17 @@ int application_main(int argc, char** argv) {
         application_state.config.app.on_shutdown();
     }
 
-    if (application_state.window) {
-        platform_poll_events();
-        platform_window_destroy(application_state.window);
-    }
-
     if (application_state.render_context) {
         render_context_destroy(application_state.render_context);
     }
 
     if (application_state.renderer) {
         renderer_destroy(application_state.renderer);
+    }
+
+    if (application_state.window) {
+        platform_poll_events();
+        platform_window_destroy(application_state.window);
     }
 
     input_system_destroy();

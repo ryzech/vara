@@ -57,7 +57,7 @@ static b8 renderer_vulkan_create(RendererBackend* backend) {
     // Add allocator callbacks later.
     state->allocator = NULL;
 
-    if (volkInitialize() != VK_SUCCESS) {
+    if (!vulkan_platform_initialize_loader()) {
         FATAL("Failed to initialize Vulkan loader");
         return false;
     }

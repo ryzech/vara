@@ -1,11 +1,7 @@
 include(FetchContent)
 
 find_package(Python3 COMPONENTS Interpreter REQUIRED)
-if(APPLE)
-  find_package(Vulkan REQUIRED COMPONENTS MoltenVK volk)
-else()
-  find_package(Vulkan REQUIRED COMPONENTS volk)
-endif()
+find_package(Vulkan REQUIRED COMPONENTS volk)
 
 set(SDL_STATIC ON CACHE BOOL "" FORCE)
 set(SDL_SHARED OFF CACHE BOOL "" FORCE)
