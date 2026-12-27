@@ -2,7 +2,6 @@
 
 #include <vara/core/defines.h>
 #include <vara/renderer/render_target.h>
-#include <vara/renderer/swapchain.h>
 #include <vara/renderer/texture.h>
 
 #include "vara/renderer/vulkan_common.h"
@@ -40,9 +39,9 @@ struct VulkanSwapchainState {
     VkFence* images_in_flight;
 };
 
-b8 swapchain_vulkan_create(Swapchain* swapchain, const SwapchainConfig* config);
-void swapchain_vulkan_destroy(Swapchain* swapchain);
+b8 swapchain_vulkan_create(struct RendererBackend* backend);
+void swapchain_vulkan_destroy(struct RendererBackend* backend);
 
-void swapchain_vulkan_present(Swapchain* swapchain);
-b8 swapchain_vulkan_begin_frame(Swapchain* swapchain);
-RenderTarget* swapchain_vulkan_get_current_target(Swapchain* swapchain);
+void swapchain_vulkan_present(struct RendererBackend* backend);
+b8 swapchain_vulkan_begin_frame(struct RendererBackend* backend);
+RenderTarget* swapchain_vulkan_get_current_target(struct RendererBackend* backend);

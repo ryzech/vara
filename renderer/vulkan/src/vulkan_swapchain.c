@@ -5,8 +5,8 @@
 #include <vara/renderer/internal/renderer_internal.h>
 
 #include "vara/renderer/renderer_vulkan_backend.h"
-#include "vara/renderer/swapchain_vulkan_backend.h"
 #include "vara/renderer/texture_vulkan_backend.h"
+#include "vara/renderer/vulkan_swapchain.h"
 #include "vara/renderer/vulkan_utils.h"
 
 static VkSurfaceFormatKHR choose_surface_format(VkSurfaceFormatKHR* formats) {
@@ -33,35 +33,35 @@ static VkPresentModeKHR choose_present_mode(VkPresentModeKHR* modes, b8 vsync) {
     return VK_PRESENT_MODE_IMMEDIATE_KHR;
 }
 
-static b8 swapchain_vulkan_recreate(Swapchain* swapchain) {
-    const SwapchainConfig config = {
-        .window = swapchain->window,
-        .vsync = swapchain->vsync,
-    };
-
-    if (swapchain->window->framebuffer_width == 0 || swapchain->window->framebuffer_height == 0) {
-        return true;
-    }
-
-    swapchain_vulkan_destroy(swapchain);
-    return swapchain_vulkan_create(swapchain, &config);
-}
-
-b8 swapchain_vulkan_create(Swapchain* swapchain, const SwapchainConfig* config) {
-    if (!swapchain || !config) {
+static b8 swapchain_vulkan_recreate(struct RendererBackend* backend) {
+    if (!backend) {
         return false;
     }
 
-    TRACE("Creating Swapchain for VaraWindow named('%s')", config->window->name);
+    VulkanRendererState* renderer = backend->backend_data;
+    if (renderer->window->framebuffer_width == 0 || renderer->window->framebuffer_height == 0) {
+        return true;
+    }
+
+    swapchain_vulkan_destroy(backend);
+    return swapchain_vulkan_create(backend);
+}
+
+b8 swapchain_vulkan_create(struct RendererBackend* backend) {
+    if (!backend) {
+        return false;
+    }
+
+    VulkanRendererState* renderer = backend->backend_data;
+
+    TRACE("Creating Swapchain for VaraWindow named('%s')", renderer->window->name);
     VulkanSwapchainState* state = vara_allocate(sizeof(VulkanSwapchainState));
     vara_zero_memory(state, sizeof(VulkanSwapchainState));
     if (!state) {
         return false;
     }
 
-    VulkanRendererState* renderer = swapchain->backend->backend_data;
-    swapchain->backend_data = state;
-    renderer->swapchain = swapchain;
+    renderer->swapchain = state;
 
     VkSurfaceCapabilitiesKHR caps;
     VK_CHECK(vkGetPhysicalDeviceSurfaceCapabilitiesKHR(
@@ -73,8 +73,8 @@ b8 swapchain_vulkan_create(Swapchain* swapchain, const SwapchainConfig* config) 
         extent = caps.currentExtent;
     } else {
         extent = (VkExtent2D){
-            .width = config->window->framebuffer_width,
-            .height = config->window->framebuffer_height,
+            .width = renderer->window->framebuffer_width,
+            .height = renderer->window->framebuffer_height,
         };
 
         if (extent.width < caps.minImageExtent.width) {
@@ -100,7 +100,8 @@ b8 swapchain_vulkan_create(Swapchain* swapchain, const SwapchainConfig* config) 
 
     state->image_format = choose_surface_format(renderer->device.surface_info.formats);
     state->present_mode =
-        choose_present_mode(renderer->device.surface_info.present_modes, config->vsync);
+        // Add vsync to renderer state later.
+        choose_present_mode(renderer->device.surface_info.present_modes, true);
     state->extent = extent;
 
     u32 image_count = caps.minImageCount + 1;
@@ -196,7 +197,7 @@ b8 swapchain_vulkan_create(Swapchain* swapchain, const SwapchainConfig* config) 
             .swapchain_image = true,
         };
 
-        Texture* texture = _texture_create(swapchain->backend, &texture_config);
+        Texture* texture = _texture_create(backend, &texture_config);
         VulkanTextureState* texture_state = texture->backend_data;
         texture_state->image = state->images[i];
         texture_state->view = state->views[i];
@@ -212,7 +213,7 @@ b8 swapchain_vulkan_create(Swapchain* swapchain, const SwapchainConfig* config) 
             .format = TEXTURE_FORMAT_D32,
             .samples = 1,
         };
-        state->depth_textures[i] = _texture_create(swapchain->backend, &depth_config);
+        state->depth_textures[i] = _texture_create(backend, &depth_config);
     }
     state->depth_format = VK_FORMAT_D32_SFLOAT;
 
@@ -238,7 +239,7 @@ b8 swapchain_vulkan_create(Swapchain* swapchain, const SwapchainConfig* config) 
             .attachments = attachments,
         };
 
-        state->targets[i] = _render_target_create(swapchain->backend, &target_config);
+        state->targets[i] = _render_target_create(backend, &target_config);
     }
 
     VkSemaphoreCreateInfo semaphore_info = {
@@ -298,16 +299,20 @@ b8 swapchain_vulkan_create(Swapchain* swapchain, const SwapchainConfig* config) 
     return true;
 }
 
-void swapchain_vulkan_destroy(Swapchain* swapchain) {
-    VulkanSwapchainState* state = swapchain->backend_data;
+void swapchain_vulkan_destroy(struct RendererBackend* backend) {
+    if (!backend) {
+        return;
+    }
+
+    VulkanRendererState* renderer = backend->backend_data;
+    VulkanSwapchainState* state = renderer->swapchain;
     if (!state) {
         return;
     }
 
-    VulkanRendererState* renderer = swapchain->backend->backend_data;
     vkDeviceWaitIdle(renderer->device.logical_device);
 
-    TRACE("Destroying Swapchain for VaraWindow named('%s')", swapchain->window->name);
+    TRACE("Destroying Swapchain for VaraWindow named('%s')", renderer->window->name);
     if (state->targets) {
         for (u32 i = 0; i < state->image_count; i++) {
             if (state->targets[i]) {
@@ -358,16 +363,21 @@ void swapchain_vulkan_destroy(Swapchain* swapchain) {
     array_destroy(state->views);
     array_destroy(state->images);
     vara_free(state, sizeof(VulkanSwapchainState));
-    swapchain->backend_data = NULL;
+    state = NULL;
 }
 
-void swapchain_vulkan_present(Swapchain* swapchain) {
-    if (!swapchain || !swapchain->backend_data) {
+void swapchain_vulkan_present(struct RendererBackend* backend) {
+    if (!backend) {
         return;
     }
 
-    VulkanSwapchainState* state = swapchain->backend_data;
-    VulkanRendererState* renderer = swapchain->backend->backend_data;
+    VulkanRendererState* renderer = backend->backend_data;
+    VulkanSwapchainState* state = renderer->swapchain;
+
+    if (!state) {
+        swapchain_vulkan_recreate(backend);
+        return;
+    }
 
     VkPresentInfoKHR present_info = {
         .sType = VK_STRUCTURE_TYPE_PRESENT_INFO_KHR,
@@ -381,28 +391,29 @@ void swapchain_vulkan_present(Swapchain* swapchain) {
     VkResult result = vkQueuePresentKHR(renderer->device.present_queue, &present_info);
     state->current_frame = (state->current_frame + 1) % MAX_FRAMES_IN_FLIGHT;
     if (result == VK_ERROR_OUT_OF_DATE_KHR || result == VK_SUBOPTIMAL_KHR) {
-        if (!swapchain_vulkan_recreate(swapchain)) {
+        if (!swapchain_vulkan_recreate(backend)) {
             FATAL("Failed to recreate Swapchain!");
         }
     }
 }
 
-b8 swapchain_vulkan_begin_frame(Swapchain* swapchain) {
-    if (!swapchain) {
+b8 swapchain_vulkan_begin_frame(struct RendererBackend* backend) {
+    if (!backend) {
         return false;
     }
 
-    if (!swapchain->backend_data) {
-        swapchain_vulkan_recreate(swapchain);
+    VulkanRendererState* renderer = backend->backend_data;
+    VulkanSwapchainState* state = renderer->swapchain;
+
+    if (!state) {
+        swapchain_vulkan_recreate(backend);
         return false;
     }
 
-    if (swapchain->window->framebuffer_width == 0 || swapchain->window->framebuffer_height == 0) {
+    if (renderer->window->framebuffer_width == 0 || renderer->window->framebuffer_height == 0) {
         return false;
     }
 
-    VulkanSwapchainState* state = swapchain->backend_data;
-    VulkanRendererState* renderer = swapchain->backend->backend_data;
     VulkanFrame* frame = &state->frames[state->current_frame];
 
     VkResult result =
@@ -421,7 +432,7 @@ b8 swapchain_vulkan_begin_frame(Swapchain* swapchain) {
         &state->image_index
     );
     if (result == VK_ERROR_OUT_OF_DATE_KHR) {
-        if (!swapchain_vulkan_recreate(swapchain)) {
+        if (!swapchain_vulkan_recreate(backend)) {
             FATAL("Failed to recreate Swapchain!");
         }
         return false;
@@ -450,7 +461,18 @@ b8 swapchain_vulkan_begin_frame(Swapchain* swapchain) {
     return true;
 }
 
-RenderTarget* swapchain_vulkan_get_current_target(Swapchain* swapchain) {
-    VulkanSwapchainState* state = swapchain->backend_data;
+RenderTarget* swapchain_vulkan_get_current_target(struct RendererBackend* backend) {
+    if (!backend) {
+        return false;
+    }
+
+    VulkanRendererState* renderer = backend->backend_data;
+    VulkanSwapchainState* state = renderer->swapchain;
+
+    if (!state) {
+        swapchain_vulkan_recreate(backend);
+        return false;
+    }
+
     return state->targets[state->image_index];
 }

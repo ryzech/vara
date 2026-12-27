@@ -18,7 +18,6 @@ add_library(
     src/renderer/font.c
     src/renderer/render_context_frontend.c
     src/renderer/render_pipeline_frontend.c
-    src/renderer/swapchain_frontend.c
     src/renderer/internal/shader/shader_compiler_internal.c)
 
 # Generate shader headers

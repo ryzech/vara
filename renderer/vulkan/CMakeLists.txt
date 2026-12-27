@@ -4,7 +4,7 @@ add_library(
     src/renderer_vulkan_backend.c
     src/vulkan_device.c
     src/vulkan_platform.c
-    src/swapchain_vulkan_backend.c
+    src/vulkan_swapchain.c
     src/render_pass_vulkan_backend.c
     src/shader_vulkan_backend.c
     src/render_pipeline_vulkan_backend.c

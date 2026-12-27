@@ -13,7 +13,6 @@
 #include <vara/shaders/basic_shader.glsl.gen.h>
 
 #include "vara/core/math/vec3.h"
-#include "vara/renderer/swapchain.h"
 
 static Buffer* index_buffer;
 static Buffer* vertex_buffer;
@@ -221,7 +220,7 @@ void sandbox_update(f32 delta_time) {
     }
 
     Renderer* renderer = application_get_renderer();
-    render_pass_begin(render_pass, swapchain_get_current_target(renderer->swapchain));
+    render_pass_begin(render_pass, renderer_get_backbuffer(renderer));
     {
         // This needs majorly cleaned up.
         const CameraUBO ubo_data = {

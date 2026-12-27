@@ -2,11 +2,10 @@
 
 #include <vara/core/defines.h>
 #include <vara/core/platform/platform_window.h>
-#include <vara/renderer/swapchain.h>
 
-#include "vara/renderer/swapchain_vulkan_backend.h"
 #include "vara/renderer/vulkan_common.h"
 #include "vara/renderer/vulkan_device.h"
+#include "vara/renderer/vulkan_swapchain.h"
 
 typedef struct VulkanRendererState VulkanRendererState;
 
@@ -17,7 +16,7 @@ struct VulkanRendererState {
     VulkanDevice device;
     VkAllocationCallbacks* allocator;
     VmaAllocator vma_allocator;
-    Swapchain* swapchain;
+    VulkanSwapchainState* swapchain;
     VkDescriptorPool descriptor_pool;
 #if defined(VARA_DEBUG)
     VkDebugUtilsMessengerEXT debug_messenger;

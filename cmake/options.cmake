@@ -2,7 +2,9 @@
 # Not an issue, just an artifact of being explicit in the links.
 cmake_policy(SET CMP0156 NEW)
 
-option(VARA_ENABLE_OPENGL "Build the OpenGL renderer" ON)
+# Keeping OpenGL off until the renderer api is finalized, then it'll be
+# refactored.
+option(VARA_ENABLE_OPENGL "Build the OpenGL renderer" OFF)
 option(VARA_ENABLE_VULKAN "Build the Vulkan renderer" ON)
 
 if(NOT VARA_ENABLE_OPENGL AND NOT VARA_ENABLE_VULKAN)

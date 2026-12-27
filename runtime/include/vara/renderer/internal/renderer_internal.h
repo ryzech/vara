@@ -7,7 +7,6 @@
 #include "vara/renderer/internal/renderer_pass_internal.h"
 #include "vara/renderer/internal/renderer_pipeline_internal.h"
 #include "vara/renderer/internal/renderer_shader_internal.h"
-#include "vara/renderer/internal/renderer_swapchain_internal.h"
 #include "vara/renderer/internal/renderer_target_internal.h"
 #include "vara/renderer/internal/renderer_texture_internal.h"
 #include "vara/renderer/render_command.h"
@@ -21,9 +20,10 @@ struct Renderer;
 struct RendererBackendVT {
     b8 (*create)(RendererBackend* backend);
     void (*destroy)(RendererBackend* backend);
+    b8 (*begin_frame)(RendererBackend* backend);
     void (*submit)(RendererBackend* backend, const RenderCommandBuffer* buffer);
-    void (*begin_frame)(RendererBackend* backend);
     void (*end_frame)(RendererBackend* backend);
+    RenderTarget* (*get_backbuffer)(RendererBackend* backend);
 };
 
 struct RendererBackend {
@@ -34,7 +34,6 @@ struct RendererBackend {
     RenderPassBackendVT render_pass;
     RenderPipelineBackendVT render_pipeline;
     TextureBackendVT texture;
-    SwapchainBackendVT swapchain;
 
     const char* name;
     PlatformRendererType type;

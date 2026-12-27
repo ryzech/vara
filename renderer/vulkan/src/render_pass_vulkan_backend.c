@@ -5,8 +5,8 @@
 #include "vara/renderer/render_pass_vulkan_backend.h"
 #include "vara/renderer/render_target_vulkan_backend.h"
 #include "vara/renderer/renderer_vulkan_backend.h"
-#include "vara/renderer/swapchain_vulkan_backend.h"
 #include "vara/renderer/texture_vulkan_backend.h"
+#include "vara/renderer/vulkan_swapchain.h"
 #include "vara/renderer/vulkan_utils.h"
 
 static VkAttachmentLoadOp get_vulkan_load_op(AttachmentLoadOp load_op) {
@@ -44,7 +44,7 @@ b8 render_pass_vulkan_create(RenderPass* pass, const RenderPassConfig* config) {
 
     pass->backend_data = state;
     VulkanRendererState* renderer = pass->backend->backend_data;
-    VulkanSwapchainState* swapchain = renderer->swapchain->backend_data;
+    VulkanSwapchainState* swapchain = renderer->swapchain;
 
     VkAttachmentDescription attachments[8];
     VkAttachmentReference color_refs[8];
@@ -164,7 +164,7 @@ void render_pass_vulkan_begin(RenderPass* pass, RenderTarget* target) {
     }
 
     VulkanRendererState* renderer = pass->backend->backend_data;
-    VulkanSwapchainState* swapchain = renderer->swapchain->backend_data;
+    VulkanSwapchainState* swapchain = renderer->swapchain;
     VulkanFrame* frame = &swapchain->frames[swapchain->current_frame];
     VulkanRenderTargetState* target_state = target->backend_data;
 
@@ -263,7 +263,7 @@ void render_pass_vulkan_end(RenderPass* pass) {
     }
 
     VulkanRendererState* renderer = pass->backend->backend_data;
-    VulkanSwapchainState* swapchain = renderer->swapchain->backend_data;
+    VulkanSwapchainState* swapchain = renderer->swapchain;
     VulkanFrame* frame = &swapchain->frames[swapchain->current_frame];
 
     vkCmdEndRenderPass(frame->command_buffer);

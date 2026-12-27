@@ -14,7 +14,6 @@
 #include "vara/renderer/render_target_vulkan_backend.h"
 #include "vara/renderer/renderer_vulkan_backend.h"
 #include "vara/renderer/shader_vulkan_backend.h"
-#include "vara/renderer/swapchain_vulkan_backend.h"
 #include "vara/renderer/texture_vulkan_backend.h"
 #include "vara/renderer/vulkan_platform.h"
 #include "vara/renderer/vulkan_utils.h"
@@ -217,6 +216,11 @@ static b8 renderer_vulkan_create(RendererBackend* backend) {
         return false;
     }
 
+    if (!swapchain_vulkan_create(backend)) {
+        FATAL("Failed to create the Swapchain.");
+        return false;
+    }
+
     return true;
 }
 
@@ -224,6 +228,11 @@ static void renderer_vulkan_destroy(RendererBackend* backend) {
     VulkanRendererState* state = backend->backend_data;
     if (!state) {
         return;
+    }
+
+    if (state->swapchain) {
+        swapchain_vulkan_destroy(backend);
+        state->swapchain = NULL;
     }
 
     if (state->descriptor_pool != VK_NULL_HANDLE) {
@@ -262,7 +271,7 @@ static void renderer_vulkan_destroy(RendererBackend* backend) {
 
 static void renderer_vulkan_submit(RendererBackend* backend, const RenderCommandBuffer* buffer) {
     VulkanRendererState* state = backend->backend_data;
-    VulkanSwapchainState* swapchain = state->swapchain->backend_data;
+    VulkanSwapchainState* swapchain = state->swapchain;
     VulkanFrame* frame = &swapchain->frames[swapchain->current_frame];
 
     u8* cmd = buffer->buffer;
@@ -370,17 +379,17 @@ static void renderer_vulkan_submit(RendererBackend* backend, const RenderCommand
     }
 }
 
-static void renderer_vulkan_begin_frame(RendererBackend* backend) {
+static b8 renderer_vulkan_begin_frame(RendererBackend* backend) {
     VulkanRendererState* state = backend->backend_data;
     if (!state || !state->swapchain) {
-        return;
+        return false;
     }
 
-    if (!swapchain_vulkan_begin_frame(state->swapchain)) {
-        return;
+    if (!swapchain_vulkan_begin_frame(backend)) {
+        return false;
     }
 
-    VulkanSwapchainState* swapchain = state->swapchain->backend_data;
+    VulkanSwapchainState* swapchain = state->swapchain;
     VulkanFrame* frame = &swapchain->frames[swapchain->current_frame];
 
     VK_CHECK(vkResetCommandPool(state->device.logical_device, frame->command_pool, 0));
@@ -390,11 +399,13 @@ static void renderer_vulkan_begin_frame(RendererBackend* backend) {
         .flags = VK_COMMAND_BUFFER_USAGE_ONE_TIME_SUBMIT_BIT,
     };
     VK_CHECK(vkBeginCommandBuffer(frame->command_buffer, &begin_info));
+
+    return true;
 }
 
 static void renderer_vulkan_end_frame(RendererBackend* backend) {
     VulkanRendererState* state = backend->backend_data;
-    VulkanSwapchainState* swapchain = state->swapchain->backend_data;
+    VulkanSwapchainState* swapchain = state->swapchain;
     VulkanFrame* frame = &swapchain->frames[swapchain->current_frame];
 
     VK_CHECK(vkEndCommandBuffer(frame->command_buffer));
@@ -411,6 +422,7 @@ static void renderer_vulkan_end_frame(RendererBackend* backend) {
         .pSignalSemaphores = &swapchain->render_finished[swapchain->image_index],
     };
     VK_CHECK(vkQueueSubmit(state->device.graphics_queue, 1, &submit_info, frame->in_flight));
+    swapchain_vulkan_present(backend);
 }
 
 void renderer_vulkan_init(RendererBackend* backend, VaraWindow* window) {
@@ -429,15 +441,10 @@ void renderer_vulkan_init(RendererBackend* backend, VaraWindow* window) {
     // Core Renderer
     backend->renderer.create = renderer_vulkan_create;
     backend->renderer.destroy = renderer_vulkan_destroy;
-    backend->renderer.submit = renderer_vulkan_submit;
     backend->renderer.begin_frame = renderer_vulkan_begin_frame;
+    backend->renderer.submit = renderer_vulkan_submit;
     backend->renderer.end_frame = renderer_vulkan_end_frame;
-
-    // Swapchain
-    backend->swapchain.create = swapchain_vulkan_create;
-    backend->swapchain.destroy = swapchain_vulkan_destroy;
-    backend->swapchain.present = swapchain_vulkan_present;
-    backend->swapchain.get_current_target = swapchain_vulkan_get_current_target;
+    backend->renderer.get_backbuffer = swapchain_vulkan_get_current_target;
 
     // Render Pass
     backend->render_pass.create = render_pass_vulkan_create;

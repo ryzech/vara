@@ -239,7 +239,7 @@ void render_pipeline_vulkan_bind(RenderPipeline* pipeline) {
 
     VulkanPipelineState* state = pipeline->backend_data;
     VulkanRendererState* renderer = pipeline->backend->backend_data;
-    VulkanSwapchainState* swapchain = renderer->swapchain->backend_data;
+    VulkanSwapchainState* swapchain = renderer->swapchain;
     VulkanFrame* frame = &swapchain->frames[swapchain->current_frame];
 
     vkCmdBindPipeline(frame->command_buffer, VK_PIPELINE_BIND_POINT_GRAPHICS, state->pipeline);
@@ -253,7 +253,7 @@ void render_pipeline_vulkan_bind_buffer(RenderPipeline* pipeline, Buffer* buffer
     VulkanPipelineState* state = pipeline->backend_data;
     VulkanBufferState* buffer_state = buffer->backend_data;
     VulkanRendererState* renderer = pipeline->backend->backend_data;
-    VulkanSwapchainState* swapchain = renderer->swapchain->backend_data;
+    VulkanSwapchainState* swapchain = renderer->swapchain;
     VulkanFrame* frame = &swapchain->frames[swapchain->current_frame];
 
     u32 frame_index = swapchain->current_frame;

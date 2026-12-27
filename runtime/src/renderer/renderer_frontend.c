@@ -7,7 +7,6 @@
 #include "vara/renderer/internal/renderer_internal.h"
 #include "vara/renderer/render_command.h"
 #include "vara/renderer/renderer.h"
-#include "vara/renderer/swapchain.h"
 
 Renderer* renderer_create(VaraWindow* window) {
     Renderer* renderer = vara_allocate(sizeof(Renderer));
@@ -33,18 +32,6 @@ Renderer* renderer_create(VaraWindow* window) {
         return NULL;
     }
 
-    const SwapchainConfig swapchain_config = {
-        .window = renderer->window,
-        // Needs to be configurable somehow.
-        .vsync = true,
-    };
-    renderer->swapchain = swapchain_create(renderer, &swapchain_config);
-    if (!renderer->swapchain) {
-        FATAL("Failed to create the windows Swapchain.");
-        renderer_destroy(renderer);
-        return NULL;
-    }
-
     return renderer;
 }
 
@@ -52,10 +39,6 @@ void renderer_destroy(Renderer* renderer) {
     if (renderer) {
         if (renderer->command_buffer) {
             render_cmd_buffer_destroy(renderer->command_buffer);
-        }
-
-        if (renderer->swapchain) {
-            swapchain_destroy(renderer->swapchain);
         }
 
         if (renderer->backend) {
@@ -75,31 +58,40 @@ void renderer_on_window_resize(Renderer* renderer, Vector2i new_size) {
     }
 }
 
-void renderer_begin_frame(Renderer* renderer) {
+b8 renderer_begin_frame(Renderer* renderer) {
     if (renderer) {
         RendererBackend* backend = renderer->backend;
-        if (backend->renderer.begin_frame) {
-            backend->renderer.begin_frame(backend);
-        }
         render_cmd_buffer_reset(renderer_get_frame_command_buffer(renderer));
+        if (backend->renderer.begin_frame) {
+            return backend->renderer.begin_frame(backend);
+        }
+        return true;
     }
+    return false;
 }
 
 void renderer_end_frame(Renderer* renderer) {
     if (renderer) {
         RendererBackend* backend = renderer->backend;
-        renderer_execute_commands(renderer, renderer_get_frame_command_buffer(renderer));
+        if (renderer->command_buffer) {
+            renderer_execute_commands(renderer, renderer->command_buffer);
+        }
+
         if (backend->renderer.end_frame) {
             backend->renderer.end_frame(backend);
         }
-        renderer_present(renderer);
     }
 }
 
-void renderer_present(Renderer* renderer) {
+RenderTarget* renderer_get_backbuffer(Renderer* renderer) {
     if (renderer) {
-        swapchain_present(renderer->swapchain);
+        RendererBackend* backend = renderer->backend;
+        if (backend->renderer.get_backbuffer) {
+            return backend->renderer.get_backbuffer(backend);
+        }
     }
+
+    return NULL;
 }
 
 void renderer_execute_commands(Renderer* renderer, RenderCommandBuffer* buffer) {

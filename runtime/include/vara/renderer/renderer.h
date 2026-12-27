@@ -36,21 +36,17 @@ void renderer_destroy(Renderer* renderer);
  */
 void renderer_on_window_resize(Renderer* renderer, Vector2i new_size);
 
-void renderer_begin_frame(Renderer* renderer);
+b8 renderer_begin_frame(Renderer* renderer);
 
 void renderer_end_frame(Renderer* renderer);
-
-/**
- * This presents the image to the swapchain.\n
- * In the case of OpenGL this simply swaps the buffers, as there isn't an explicit swapchain.
- */
-void renderer_present(Renderer* renderer);
 
 /**
  * Execute commands in given RenderCommandBuffer.
  * @param buffer RenderCommandBuffer to execute commands of.
  */
 void renderer_execute_commands(Renderer* renderer, struct RenderCommandBuffer* buffer);
+
+struct RenderTarget* renderer_get_backbuffer(Renderer* renderer);
 
 /**
  * Get the active PlatformRendererType (i.e. OpenGL, Vulkan, etc.)
